@@ -1,0 +1,2491 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Mood, Venting & Smart Reply Companion</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            zinc: {
+              950: '#09090b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+
+    /* Native date picker icon inversion for dark mode */
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.8);
+      cursor: pointer;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Markdown styling inside AI messages */
+    .md-content h1, .md-content h2, .md-content h3 {
+      font-weight: 600;
+      color: #f4f4f5;
+      margin-top: 0.65rem;
+      margin-bottom: 0.35rem;
+    }
+    .md-content h1 { font-size: 1rem; }
+    .md-content h2 { font-size: 0.925rem; }
+    .md-content h3 { font-size: 0.875rem; color: #38bdf8; }
+    .md-content p {
+      margin-bottom: 0.5rem;
+    }
+    .md-content p:last-child {
+      margin-bottom: 0;
+    }
+    .md-content ul {
+      list-style-type: disc;
+      padding-left: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+    .md-content ol {
+      list-style-type: decimal;
+      padding-left: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+    .md-content li {
+      margin-bottom: 0.25rem;
+    }
+    .md-content pre {
+      background-color: #09090b;
+      border: 1px solid #27272a;
+      border-radius: 0.75rem;
+      padding: 0.75rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      margin: 0.5rem 0;
+      color: #e4e4e7;
+    }
+    .md-content code.inline-code {
+      background-color: #18181b;
+      border: 1px solid #27272a;
+      border-radius: 0.375rem;
+      padding: 0.1rem 0.35rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78em;
+      color: #67e8f9;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-200 font-sans antialiased min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none max-w-sm ml-auto"></div>
+
+  <!-- ========================================================= -->
+  <!-- TOP HEADER BAR                                            -->
+  <!-- ========================================================= -->
+  <header class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- App Title & Subtitle -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+          <i class="fa-solid fa-terminal text-sm"></i>
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-base font-semibold text-zinc-100 tracking-tight truncate">
+            Mood, Venting & Smart Reply Companion
+          </h1>
+          <p class="text-[11px] text-zinc-400 font-mono truncate">
+            Private Local Log • ISTP Companion • Multi-Turn AI
+          </p>
+        </div>
+      </div>
+
+      <!-- Unified Settings & Backup Gear Button -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="openSettingsModal()" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 text-xs font-medium flex items-center gap-2 transition">
+          <span id="api-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <i class="fa-solid fa-gear text-zinc-400"></i>
+          <span>Pengaturan</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- MAIN CONTAINER                                            -->
+  <!-- ========================================================= -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5 flex flex-col">
+
+    <!-- DATE NAVIGATOR (Visible on Journal tab, hidden on Explore Chat tab) -->
+    <section id="date-navigator-bar" class="bg-zinc-900/80 border border-zinc-800/90 rounded-2xl p-3.5 sm:p-4 transition">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Prev / Date Text / Next -->
+        <div class="flex items-center justify-between sm:justify-start gap-2.5">
+          <button type="button" onclick="navigateDate(-1)" title="Hari Sebelumnya" class="w-10 h-10 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 flex items-center justify-center text-zinc-300 transition shrink-0">
+            <i class="fa-solid fa-chevron-left text-xs"></i>
+          </button>
+
+          <div class="text-center sm:text-left px-1">
+            <div class="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
+              <h2 id="nav-formatted-date" class="text-sm sm:text-base font-semibold text-zinc-100">
+                Kamis, 3 Desember 2026
+              </h2>
+              <span id="nav-today-badge" class="px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                Hari Ini
+              </span>
+            </div>
+            <div class="flex items-center justify-center sm:justify-start gap-2 mt-0.5">
+              <span id="autosave-status" class="text-[11px] font-mono text-zinc-500 flex items-center gap-1">
+                <i class="fa-solid fa-cloud-check text-emerald-500/70"></i>
+                <span>Tersimpan otomatis</span>
+              </span>
+            </div>
+          </div>
+
+          <button type="button" onclick="navigateDate(1)" title="Hari Berikutnya" class="w-10 h-10 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 flex items-center justify-center text-zinc-300 transition shrink-0">
+            <i class="fa-solid fa-chevron-right text-xs"></i>
+          </button>
+        </div>
+
+        <!-- Quick Jump & Native Date Picker -->
+        <div class="flex items-center justify-center sm:justify-end gap-2">
+          <button type="button" onclick="jumpToToday()" class="px-3 py-2 rounded-xl bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700/70 text-xs text-zinc-200 font-medium transition">
+            Hari Ini
+          </button>
+          <input type="date" id="native-date-picker" onchange="handleDatePickerChange(this.value)" class="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-200 font-mono focus:outline-none focus:border-emerald-500/60" />
+        </div>
+      </div>
+    </section>
+
+    <!-- FOUR RESPONSIVE NAVIGATION TABS -->
+    <nav class="grid grid-cols-2 sm:grid-cols-4 p-1 bg-zinc-900/90 border border-zinc-800 rounded-2xl gap-1">
+      <button type="button" id="tab-btn-journal" onclick="switchTab('journal')" class="py-2.5 px-2.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition bg-zinc-800 text-emerald-400 shadow-sm">
+        <i class="fa-solid fa-book-open"></i>
+        <span class="truncate">Jurnal & Curhat</span>
+      </button>
+
+      <button type="button" id="tab-btn-reply" onclick="switchTab('reply')" class="py-2.5 px-2.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition text-zinc-400 hover:text-zinc-200">
+        <i class="fa-solid fa-comment-dots"></i>
+        <span class="truncate">Balas Chat</span>
+      </button>
+
+      <button type="button" id="tab-btn-calendar" onclick="switchTab('calendar')" class="py-2.5 px-2.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition text-zinc-400 hover:text-zinc-200">
+        <i class="fa-solid fa-chart-pie"></i>
+        <span class="truncate">Kalender & Rekap</span>
+      </button>
+
+      <button type="button" id="tab-btn-explore" onclick="switchTab('explore')" class="py-2.5 px-2.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition text-zinc-400 hover:text-zinc-200">
+        <i class="fa-solid fa-compass"></i>
+        <span class="truncate">Tanya & Eksplorasi</span>
+      </button>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: JURNAL & CURHAT                                    -->
+    <!-- ========================================================= -->
+    <section id="tab-panel-journal" class="space-y-5 fade-in">
+
+      <!-- Main Journal Card -->
+      <div class="bg-zinc-900/70 border border-zinc-800/90 rounded-2xl p-4 sm:p-6 space-y-5">
+
+        <!-- 1. Quick Mood Check-in -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold uppercase tracking-wider text-zinc-400 font-mono">
+              1. Quick Mood Check-in
+            </label>
+            <span id="selected-mood-label" class="text-xs font-mono text-zinc-500">Belum dipilih</span>
+          </div>
+          <div id="mood-pills-container" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- 2. Trigger Tags -->
+        <div class="space-y-2.5">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 font-mono">
+            2. Tag Pemicu / Konteks
+          </label>
+          <div id="trigger-tags-container" class="flex flex-wrap gap-2">
+            <!-- Rendered by JS -->
+          </div>
+
+          <!-- Inline + Tambah Tag -->
+          <div class="flex items-center gap-2 pt-1 max-w-md">
+            <input type="text" id="new-custom-tag-input" placeholder="Tambah tag baru (misal: Gym, Proyek)..." onkeydown="if(event.key==='Enter'){event.preventDefault(); addCustomTag();}" class="flex-1 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-emerald-500/60" />
+            <button type="button" onclick="addCustomTag()" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700/70 text-xs text-zinc-200 font-medium transition shrink-0">
+              + Tambah Tag
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Diary / Venting Textarea -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="journal-textarea" class="text-xs font-semibold uppercase tracking-wider text-zinc-400 font-mono">
+              3. Catatan Harian / Poin Curhat
+            </label>
+            <div class="flex items-center gap-3">
+              <span id="journal-char-count" class="text-[11px] font-mono text-zinc-500">0 karakter</span>
+              <button type="button" onclick="requestClearDayEntry()" title="Bersihkan catatan tanggal ini" class="text-[11px] text-zinc-500 hover:text-rose-400 transition">
+                Reset Hari Ini
+              </button>
+            </div>
+          </div>
+          <textarea id="journal-textarea" rows="6" oninput="handleJournalTextInput()" placeholder="Tulis poin-poin kasar aktivitas hari ini atau tumpahkan pikiran yang bikin penuh di kepala..." class="w-full p-4 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder-zinc-500 leading-relaxed focus:outline-none focus:border-emerald-500/60 resize-y"></textarea>
+        </div>
+
+        <!-- Action Row: Two AI Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <button type="button" id="btn-auto-story" onclick="generateAutoDiaryStory()" class="py-3 px-4 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition">
+            <span>✨ Auto-Cerita Diary</span>
+          </button>
+
+          <button type="button" id="btn-istp-analysis" onclick="generateIstpLogicalAnalysis()" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-zinc-950 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-950/50">
+            <span>🧠 Analisis Logis (ISTP)</span>
+          </button>
+        </div>
+
+        <!-- Auto-Cerita Preview Box -->
+        <div id="auto-story-preview-box" class="hidden rounded-2xl bg-zinc-950 border border-cyan-500/40 p-4 sm:p-5 space-y-3.5 fade-in">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-mono uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-feather-pointed"></i>
+              <span>Draf Cerita Diary Otomatis</span>
+            </span>
+            <button type="button" onclick="closeAutoStoryPreview()" class="text-xs text-zinc-400 hover:text-zinc-200 px-2 py-1 rounded-lg hover:bg-zinc-900">
+              Tutup
+            </button>
+          </div>
+
+          <div id="auto-story-preview-text" class="text-sm text-zinc-200 leading-relaxed whitespace-pre-line bg-zinc-900/70 p-3.5 rounded-xl border border-zinc-800/80"></div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="applyAutoStory('replace')" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-xs font-semibold transition">
+              Ganti Teks Jurnal
+            </button>
+            <button type="button" onclick="applyAutoStory('append')" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition">
+              Tambahkan di Bawah
+            </button>
+            <button type="button" onclick="closeAutoStoryPreview()" class="px-3 py-2 rounded-xl text-zinc-400 hover:text-zinc-200 text-xs font-medium ml-auto">
+              Tutup
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Saved ISTP Logical Analysis Card (Persists per date) -->
+      <div id="istp-analysis-card" class="hidden bg-zinc-900/80 border border-emerald-500/30 rounded-2xl p-4 sm:p-6 space-y-3 fade-in">
+        <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <i class="fa-solid fa-microchip text-xs"></i>
+            </div>
+            <div>
+              <h3 class="text-xs sm:text-sm font-semibold text-emerald-300">Bedah Masalah & Langkah Konkret (ISTP)</h3>
+              <p id="istp-analysis-timestamp" class="text-[11px] font-mono text-zinc-500"></p>
+            </div>
+          </div>
+          <button type="button" onclick="removeSavedAnalysis()" title="Hapus analisis ini" class="text-xs text-zinc-500 hover:text-rose-400 px-2 py-1 rounded-lg hover:bg-zinc-800 transition">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </div>
+
+        <div id="istp-analysis-content" class="md-content text-xs sm:text-sm text-zinc-200 leading-relaxed">
+          <!-- Formatted AI response rendered safely -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: BALAS CHAT (CHAT REPLY GENERATOR)                  -->
+    <!-- ========================================================= -->
+    <section id="tab-panel-reply" class="hidden space-y-5 fade-in">
+
+      <div class="bg-zinc-900/70 border border-zinc-800/90 rounded-2xl p-4 sm:p-6 space-y-5">
+        <div>
+          <h2 class="text-base font-semibold text-zinc-100 flex items-center gap-2">
+            <i class="fa-solid fa-wand-magic-sparkles text-cyan-400"></i>
+            <span>Chat Reply Generator</span>
+          </h2>
+          <p class="text-xs text-zinc-400 mt-1">
+            Tempel pesan chat masuk yang membingungkan, pilih tone yang sesuai, dan dapatkan 3 opsi balasan siap salin.
+          </p>
+        </div>
+
+        <!-- Incoming Message -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="incoming-message-input" class="text-xs font-semibold uppercase tracking-wider text-zinc-400 font-mono">
+              Pesan Masuk
+            </label>
+            <button type="button" onclick="clearSmartReplyInputs()" class="text-[11px] text-zinc-400 hover:text-zinc-200 transition">
+              Bersihkan
+            </button>
+          </div>
+          <textarea id="incoming-message-input" rows="4" placeholder="Paste chat dari pasangan, teman, atau urusan kerja/admin di sini..." class="w-full p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-zinc-100 placeholder-zinc-500 leading-relaxed focus:outline-none focus:border-cyan-500/60 resize-y"></textarea>
+        </div>
+
+        <!-- Optional Brief Context -->
+        <div class="space-y-2">
+          <label for="reply-context-input" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 font-mono">
+            Konteks Singkat (Opsional)
+          </label>
+          <input type="text" id="reply-context-input" placeholder="Misal: dari pasangan lagi ngambek / urusan administrasi kerja" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-cyan-500/60" />
+        </div>
+
+        <!-- 3 Tone Selector Cards -->
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 font-mono">
+            Pilih Tone Balasan
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="reply-tone-grid">
+            <button type="button" data-tone="Hangat & Perhatian" onclick="selectReplyTone('Hangat & Perhatian')" class="reply-tone-card p-3.5 rounded-xl border text-left transition bg-cyan-500/15 border-cyan-500/50 text-cyan-200">
+              <div class="flex items-center gap-2 font-semibold text-xs">
+                <i class="fa-solid fa-heart text-rose-400"></i>
+                <span>Hangat & Perhatian</span>
+              </div>
+              <p class="text-[11px] text-zinc-400 mt-1">Cocok untuk pasangan & personal</p>
+            </button>
+
+            <button type="button" data-tone="Tegas & Profesional" onclick="selectReplyTone('Tegas & Profesional')" class="reply-tone-card p-3.5 rounded-xl border border-zinc-800 bg-zinc-950/70 hover:bg-zinc-800/70 text-zinc-300 text-left transition">
+              <div class="flex items-center gap-2 font-semibold text-xs">
+                <i class="fa-solid fa-briefcase text-amber-400"></i>
+                <span>Tegas & Profesional</span>
+              </div>
+              <p class="text-[11px] text-zinc-400 mt-1">Urusan kerja, admin, atau formal</p>
+            </button>
+
+            <button type="button" data-tone="Santai & Singkat" onclick="selectReplyTone('Santai & Singkat')" class="reply-tone-card p-3.5 rounded-xl border border-zinc-800 bg-zinc-950/70 hover:bg-zinc-800/70 text-zinc-300 text-left transition">
+              <div class="flex items-center gap-2 font-semibold text-xs">
+                <i class="fa-solid fa-bolt text-emerald-400"></i>
+                <span>Santai & Singkat</span>
+              </div>
+              <p class="text-[11px] text-zinc-400 mt-1">Gaya ISTP: ringkas, rileks, jelas</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Generate Button -->
+        <button type="button" id="btn-generate-replies" onclick="generateSmartReplies()" class="w-full py-3 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition shadow-lg shadow-cyan-950/40">
+          <i class="fa-solid fa-paper-plane"></i>
+          <span>Buat 3 Opsi Balasan</span>
+        </button>
+      </div>
+
+      <!-- 3 Reply Option Cards -->
+      <div id="smart-reply-results" class="hidden space-y-3 fade-in">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 font-mono">
+            3 Opsi Balasan Siap Kirim
+          </h3>
+          <span id="smart-reply-active-tone" class="text-[11px] font-mono text-cyan-400"></span>
+        </div>
+        <div id="smart-reply-cards-container" class="grid grid-cols-1 gap-3">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: KALENDER & REKAP POLA                              -->
+    <!-- ========================================================= -->
+    <section id="tab-panel-calendar" class="hidden space-y-5 fade-in">
+
+      <!-- Interactive Monthly Calendar Card -->
+      <div class="bg-zinc-900/70 border border-zinc-800/90 rounded-2xl p-4 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="navigateCalendarMonth(-1)" class="w-9 h-9 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 flex items-center justify-center text-zinc-300 transition">
+            <i class="fa-solid fa-chevron-left text-xs"></i>
+          </button>
+
+          <div class="text-center">
+            <h2 id="calendar-month-year-title" class="text-sm sm:text-base font-semibold text-zinc-100">
+              Desember 2026
+            </h2>
+            <p class="text-[11px] text-zinc-400">Klik tanggal untuk membuka jurnal hari tersebut</p>
+          </div>
+
+          <button type="button" onclick="navigateCalendarMonth(1)" class="w-9 h-9 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 flex items-center justify-center text-zinc-300 transition">
+            <i class="fa-solid fa-chevron-right text-xs"></i>
+          </button>
+        </div>
+
+        <!-- Legend -->
+        <div class="flex flex-wrap items-center justify-center gap-3 text-[11px] text-zinc-400 pt-1">
+          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Tenang</span>
+          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-cyan-400"></span>Fokus</span>
+          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-indigo-400"></span>Lelah Fisik</span>
+          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Overthinking</span>
+          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-400"></span>Emosi / Stres</span>
+        </div>
+
+        <!-- 7-Column Weekday Headers -->
+        <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-mono text-zinc-500 pt-2">
+          <div>Min</div>
+          <div>Sen</div>
+          <div>Sel</div>
+          <div>Rab</div>
+          <div>Kam</div>
+          <div>Jum</div>
+          <div>Sab</div>
+        </div>
+
+        <!-- Calendar Days Grid -->
+        <div id="monthly-calendar-grid" class="grid grid-cols-7 gap-1.5">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Rekap Pola Bulan Ini (Monthly Insights Card) -->
+      <div class="bg-zinc-900/70 border border-zinc-800/90 rounded-2xl p-4 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800 pb-4">
+          <div>
+            <h3 class="text-sm sm:text-base font-semibold text-zinc-100 flex items-center gap-2">
+              <i class="fa-solid fa-chart-simple text-emerald-400"></i>
+              <span>Rekap Pola Bulan Ini</span>
+            </h3>
+            <p id="insights-month-subtitle" class="text-xs text-zinc-400 mt-0.5">
+              Statistik objektif berdasarkan log bulan Desember 2026
+            </p>
+          </div>
+
+          <div class="px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-mono text-zinc-300 self-start sm:self-auto">
+            Tercatat: <strong id="insights-logged-days" class="text-emerald-400">0</strong> hari
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Mood Distribution Bars -->
+          <div class="space-y-3">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 font-mono">
+              Distribusi Mood
+            </h4>
+            <div id="insights-mood-bars" class="space-y-2.5">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Top Trigger Tags & Dominant Mood -->
+          <div class="space-y-3">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 font-mono">
+              Pemicu Teratas & Mood Dominan
+            </h4>
+            <div id="insights-top-triggers" class="space-y-2">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional AI Monthly Pattern Analysis -->
+        <div class="pt-3 border-t border-zinc-800/80 space-y-3">
+          <button type="button" id="btn-analyze-monthly-pattern" onclick="analyzeMonthlyPatternWithAI()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center justify-center gap-2 transition">
+            <span>✨ Analisis Pola AI Bulan Ini</span>
+          </button>
+
+          <div id="monthly-ai-insight-box" class="hidden md-content p-4 rounded-xl bg-zinc-950 border border-emerald-500/30 text-xs sm:text-sm text-zinc-200 leading-relaxed fade-in">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: TANYA & EKSPLORASI (MULTI-TURN KNOWLEDGE CHAT)     -->
+    <!-- ========================================================= -->
+    <section id="tab-panel-explore" class="hidden flex-1 flex flex-col bg-zinc-900/70 border border-zinc-800/90 rounded-2xl overflow-hidden fade-in" style="min-height: 70vh;">
+
+      <!-- Chat Header -->
+      <div class="px-4 sm:px-5 py-3.5 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="text-sm sm:text-base font-semibold text-zinc-100 flex items-center gap-2 truncate">
+            <i class="fa-solid fa-compass text-sky-400"></i>
+            <span>Tanya & Eksplorasi</span>
+          </h2>
+          <p class="text-[11px] text-zinc-400 truncate">
+            Bedah cara kerja, alur proses, perbandingan & tanya lanjutan (multi-turn)
+          </p>
+        </div>
+
+        <button type="button" onclick="requestResetExploreChat()" class="px-3 py-1.5 rounded-xl bg-zinc-950 hover:bg-rose-500/15 border border-zinc-800 hover:border-rose-500/40 text-zinc-300 hover:text-rose-300 text-xs font-medium flex items-center gap-1.5 transition shrink-0">
+          <i class="fa-solid fa-rotate-left text-[11px]"></i>
+          <span>Reset Topik</span>
+        </button>
+      </div>
+
+      <!-- Scrollable Messages Container -->
+      <div id="explore-chat-messages" class="flex-1 p-4 sm:p-5 overflow-y-auto space-y-4 max-h-[56vh] sm:max-h-[60vh]">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Starter Prompt Chips -->
+      <div id="explore-starter-chips" class="px-4 sm:px-5 py-2.5 bg-zinc-950/60 border-t border-zinc-800/70 flex items-center gap-2 overflow-x-auto">
+        <span class="text-[11px] font-mono text-zinc-500 shrink-0">Ide cepat:</span>
+        <button type="button" onclick="fillExplorePrompt('Bagaimana proses & mekanisme kerja ')" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 whitespace-nowrap transition shrink-0">
+          Bagaimana proses & mekanisme kerja...
+        </button>
+        <button type="button" onclick="fillExplorePrompt('Bandingkan kelebihan dan kekurangan antara ')" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 whitespace-nowrap transition shrink-0">
+          Bandingkan kelebihan dan kekurangan...
+        </button>
+        <button type="button" onclick="fillExplorePrompt('Bedah penyebab dan langkah penanganan ')" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 whitespace-nowrap transition shrink-0">
+          Bedah penyebab dan langkah penanganan...
+        </button>
+      </div>
+
+      <!-- Multi-Turn Input Composer -->
+      <div class="p-3 sm:p-4 bg-zinc-900 border-t border-zinc-800">
+        <div class="flex items-end gap-2">
+          <textarea id="explore-chat-input" rows="2" placeholder="Tanyakan pengetahuan baru, alur proses, atau pertanyaan lanjutan... (Enter untuk kirim, Shift+Enter baris baru)" onkeydown="handleExploreInputKeydown(event)" class="flex-1 p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 leading-relaxed focus:outline-none focus:border-sky-500/60 resize-none"></textarea>
+          <button type="button" id="btn-send-explore" onclick="sendExploreMessage()" class="h-11 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition shrink-0">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span class="hidden sm:inline">Kirim</span>
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-zinc-900 py-3.5 px-4 text-center text-[11px] text-zinc-500 font-mono">
+    100% Lokal di Perangkatmu • Gunakan Backup JSON di Pengaturan untuk sinkronisasi antar perangkat
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: PENGATURAN (API KEY + BACKUP / RESTORE JSON)       -->
+  <!-- ========================================================= -->
+  <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-5 shadow-2xl fade-in my-auto">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-3.5">
+        <h3 class="text-base font-semibold text-zinc-100 flex items-center gap-2">
+          <i class="fa-solid fa-gear text-emerald-400"></i>
+          <span>Pengaturan & Cadangan Data</span>
+        </h3>
+        <button type="button" onclick="closeSettingsModal()" class="w-8 h-8 rounded-lg hover:bg-zinc-800 text-zinc-400 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- SECTION 1: GEMINI API KEY -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 font-mono">
+            1. Gemini API Key (gemini-2.5-flash)
+          </span>
+          <span id="modal-api-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            Belum Terpasang
+          </span>
+        </div>
+
+        <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-400 space-y-1 leading-relaxed">
+          <p>Dapatkan API Key gratis di <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-cyan-400 underline hover:text-cyan-300">Google AI Studio</a>. Key disimpan 100% di <code class="text-zinc-300">localStorage</code> browser perangkat ini.</p>
+        </div>
+
+        <div class="relative">
+          <input type="password" id="api-key-field" placeholder="Tempel API Key (AIzaSy...) di sini" class="w-full pr-10 pl-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs sm:text-sm font-mono text-zinc-100 focus:outline-none focus:border-emerald-500/60" />
+          <button type="button" onclick="toggleApiKeyMask()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 p-1">
+            <i id="api-key-eye-icon" class="fa-regular fa-eye text-xs"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="saveApiKey()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-zinc-950 text-xs font-semibold transition">
+            Simpan Key
+          </button>
+          <button type="button" id="btn-test-api-key" onclick="testGeminiApiKey()" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition">
+            Uji Koneksi API
+          </button>
+          <button type="button" onclick="deleteApiKey()" class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-medium transition ml-auto">
+            Hapus
+          </button>
+        </div>
+      </div>
+
+      <!-- SECTION 2: BACKUP & RESTORE JSON -->
+      <div class="space-y-3 border-t border-zinc-800 pt-4">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 font-mono">
+            2. Backup & Restore JSON
+          </span>
+          <p class="text-[11px] text-zinc-400 mt-0.5">
+            Mencakup seluruh catatan diary, mood, custom tags, dan riwayat chat Tanya & Eksplorasi (kompatibel dengan backup versi sebelumnya).
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <!-- Export JSON -->
+          <button type="button" onclick="exportBackupJSON()" class="p-3 rounded-xl bg-zinc-950 hover:bg-zinc-800/80 border border-zinc-800 flex items-center gap-3 transition group text-left">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-download text-xs"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-zinc-200 group-hover:text-emerald-300">Export JSON</div>
+              <div class="text-[10px] text-zinc-500 truncate">Unduh cadangan data</div>
+            </div>
+          </button>
+
+          <!-- Import JSON -->
+          <label class="p-3 rounded-xl bg-zinc-950 hover:bg-zinc-800/80 border border-zinc-800 flex items-center gap-3 transition cursor-pointer group">
+            <div class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-upload text-xs"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-zinc-200 group-hover:text-cyan-300">Import JSON</div>
+              <div class="text-[10px] text-zinc-500 truncate">Pulihkan dari file backup</div>
+            </div>
+            <input type="file" id="import-json-file" accept=".json,application/json" onchange="handleImportFileSelect(event)" class="hidden" />
+          </label>
+        </div>
+
+        <!-- Merge or Replace Confirmation Box -->
+        <div id="import-confirm-panel" class="hidden p-3.5 rounded-xl bg-zinc-950 border border-cyan-500/40 space-y-2.5 fade-in">
+          <p id="import-summary-text" class="text-xs text-zinc-200 leading-relaxed"></p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="executeImport('merge')" class="py-2 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-xs font-semibold transition">
+              Gabung (Merge)
+            </button>
+            <button type="button" onclick="executeImport('replace')" class="py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-semibold transition">
+              Timpa (Replace)
+            </button>
+          </div>
+          <button type="button" onclick="cancelImportPreview()" class="w-full text-center text-[11px] text-zinc-400 hover:text-zinc-200">
+            Batalkan Import
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="flex justify-end border-t border-zinc-800 pt-3">
+        <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: CUSTOM CONFIRMATION DIALOG                         -->
+  <!-- ========================================================= -->
+  <div id="modal-confirm-dialog" class="hidden fixed inset-0 z-50 bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl fade-in">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3 id="confirm-dialog-title" class="text-sm font-semibold text-zinc-100">Konfirmasi</h3>
+      </div>
+      <p id="confirm-dialog-message" class="text-xs text-zinc-400 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeConfirmDialog()" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium">
+          Batal
+        </button>
+        <button type="button" id="confirm-dialog-yes-btn" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                              -->
+  <!-- ========================================================= -->
+  <script>
+    'use strict';
+
+    /**
+     * Storage Keys & Constants
+     */
+    const KEYS = {
+      ENTRIES: 'diary_entries_v2',
+      CUSTOM_TAGS: 'diary_custom_tags_v2',
+      EXPLORE_CHAT: 'diary_explore_chat_v1',
+      API_KEY: 'diary_api_key_v2',
+      LEGACY_API_KEY: 'gemini_api_key'
+    };
+
+    const GEMINI_MODEL = 'gemini-2.5-flash';
+
+    const MOOD_CONFIG = [
+      {
+        id: 'Tenang',
+        label: 'Tenang',
+        icon: 'fa-solid fa-water',
+        dotClass: 'bg-emerald-400',
+        barClass: 'bg-emerald-500',
+        activeClass: 'bg-emerald-500/15 border-emerald-500/60 text-emerald-300'
+      },
+      {
+        id: 'Overthinking',
+        label: 'Overthinking',
+        icon: 'fa-solid fa-brain',
+        dotClass: 'bg-amber-400',
+        barClass: 'bg-amber-500',
+        activeClass: 'bg-amber-500/15 border-amber-500/60 text-amber-300'
+      },
+      {
+        id: 'Lelah Fisik',
+        label: 'Lelah Fisik',
+        icon: 'fa-solid fa-battery-quarter',
+        dotClass: 'bg-indigo-400',
+        barClass: 'bg-indigo-500',
+        activeClass: 'bg-indigo-500/15 border-indigo-500/60 text-indigo-300'
+      },
+      {
+        id: 'Emosi/Stres',
+        label: 'Emosi/Stres',
+        icon: 'fa-solid fa-fire',
+        dotClass: 'bg-rose-400',
+        barClass: 'bg-rose-500',
+        activeClass: 'bg-rose-500/15 border-rose-500/60 text-rose-300'
+      },
+      {
+        id: 'Fokus',
+        label: 'Fokus',
+        icon: 'fa-solid fa-crosshairs',
+        dotClass: 'bg-cyan-400',
+        barClass: 'bg-cyan-500',
+        activeClass: 'bg-cyan-500/15 border-cyan-500/60 text-cyan-300'
+      }
+    ];
+
+    const DEFAULT_TRIGGER_TAGS = [
+      'Belajar SKD',
+      'Latihan Menembak',
+      'Hubungan',
+      'Tekanan Kerja/Keluarga',
+      'Keuangan',
+      'Istirahat'
+    ];
+
+    const INDO_DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const INDO_MONTHS = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+
+    const ISTP_SYSTEM_PROMPT = `Kamu adalah partner diskusi yang logis, objektif, dan langsung ke inti (dirancang khusus untuk kepribadian ISTP).
+Aturan respons wajib:
+1. Tidak menghakimi, tidak berceramah panjang, dan tidak berbasa-basi emosional berlebihan.
+2. Awali dengan 1–2 kalimat validasi emosi yang singkat, tenang, dan membumi.
+3. Langsung lanjutkan dengan bagian **Akar Masalah** (bedah inti masalah secara objektif dan jernih).
+4. Akhiri dengan bagian **Langkah Konkret** berisi 2–3 poin tindakan praktis yang bisa langsung dieksekusi sekarang atau hari ini.`;
+
+    const EXPLORE_SYSTEM_PROMPT = `Kamu adalah asisten riset pengetahuan dan analis mekanisme/proses yang objektif, lugas, dan terstruktur.
+Aturan respons wajib:
+1. Langsung masuk ke inti jawaban tanpa basa-basi pembuka ("Tentu, berikut adalah...", "Pertanyaan yang bagus...", dsb) dan tanpa kalimat penutup basa-basi.
+2. Bedah cara kerja, alur proses (teknis maupun non-teknis), atau perbandingan konsep secara sistematis langkah demi langkah.
+3. Gunakan format Markdown yang rapi (heading singkat, poin-poin bullet atau bernomor, bold untuk istilah kunci, dan contoh konkret).
+4. Jaga konteks percakapan sebelumnya agar pertanyaan lanjutan dijawab secara presisi dan berkesinambungan.`;
+
+    /**
+     * Application State
+     */
+    const appState = {
+      selectedDateKey: getLocalDateKey(new Date()), // YYYY-MM-DD in local time
+      calendarYear: new Date().getFullYear(),
+      calendarMonth: new Date().getMonth(), // 0-11
+      entriesByDate: {}, // { 'YYYY-MM-DD': { mood, tags, text, analysis, analysisTime, updatedAt } }
+      customTags: [],
+      exploreChat: [], // Array of { role: 'user' | 'model', text: string, timestamp: string }
+      selectedReplyTone: 'Hangat & Perhatian',
+      pendingAutoStory: '',
+      pendingImportPayload: null,
+      activeTab: 'journal',
+      isExploreLoading: false
+    };
+
+    /**
+     * 1. TIMEZONE-SAFE LOCAL DATE HELPERS
+     */
+    function getLocalDateKey(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseLocalDateKey(dateKey) {
+      const parts = String(dateKey).split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) {
+        return new Date();
+      }
+      return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function formatIndonesianDate(dateKey) {
+      const d = parseLocalDateKey(dateKey);
+      const dayName = INDO_DAYS[d.getDay()];
+      const dayNumber = d.getDate();
+      const monthName = INDO_MONTHS[d.getMonth()];
+      const yearNumber = d.getFullYear();
+      return `${dayName}, ${dayNumber} ${monthName} ${yearNumber}`;
+    }
+
+    /**
+     * Initialization on DOMContentLoaded
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      migrateLegacyApiKeyIfNeeded();
+      loadStateFromStorage();
+      updateApiKeyStatusUI();
+      syncDateNavigatorUI();
+      loadEntryIntoJournalUI(appState.selectedDateKey);
+      renderCalendarAndInsights();
+      renderExploreChatMessages();
+    });
+
+    /**
+     * 2. SAFE STORAGE & AUTO-SAVE
+     */
+    function migrateLegacyApiKeyIfNeeded() {
+      const current = localStorage.getItem(KEYS.API_KEY);
+      const legacy = localStorage.getItem(KEYS.LEGACY_API_KEY);
+      if (!current && legacy) {
+        localStorage.setItem(KEYS.API_KEY, legacy);
+      }
+    }
+
+    function loadStateFromStorage() {
+      try {
+        const rawEntries = localStorage.getItem(KEYS.ENTRIES);
+        const parsedEntries = rawEntries ? JSON.parse(rawEntries) : {};
+        appState.entriesByDate = (parsedEntries && typeof parsedEntries === 'object' && !Array.isArray(parsedEntries))
+          ? parsedEntries
+          : {};
+      } catch (e) {
+        console.error('Error parsing diary entries:', e);
+        appState.entriesByDate = {};
+      }
+
+      try {
+        const rawTags = localStorage.getItem(KEYS.CUSTOM_TAGS);
+        const parsedTags = rawTags ? JSON.parse(rawTags) : [];
+        appState.customTags = Array.isArray(parsedTags) ? parsedTags : [];
+      } catch (e) {
+        console.error('Error parsing custom tags:', e);
+        appState.customTags = [];
+      }
+
+      try {
+        const rawChat = localStorage.getItem(KEYS.EXPLORE_CHAT);
+        const parsedChat = rawChat ? JSON.parse(rawChat) : [];
+        appState.exploreChat = Array.isArray(parsedChat)
+          ? parsedChat.filter(m => m && (m.role === 'user' || m.role === 'model') && typeof m.text === 'string')
+          : [];
+      } catch (e) {
+        console.error('Error parsing explore chat:', e);
+        appState.exploreChat = [];
+      }
+    }
+
+    function persistEntries() {
+      try {
+        localStorage.setItem(KEYS.ENTRIES, JSON.stringify(appState.entriesByDate));
+        flashAutoSaveBadge();
+      } catch (e) {
+        showToast('Gagal menyimpan ke localStorage. Periksa kapasitas penyimpanan browser.', 'error');
+      }
+    }
+
+    function persistCustomTags() {
+      try {
+        localStorage.setItem(KEYS.CUSTOM_TAGS, JSON.stringify(appState.customTags));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function persistExploreChat() {
+      try {
+        localStorage.setItem(KEYS.EXPLORE_CHAT, JSON.stringify(appState.exploreChat));
+      } catch (e) {
+        showToast('Gagal menyimpan riwayat chat ke localStorage.', 'error');
+      }
+    }
+
+    function flashAutoSaveBadge() {
+      const badge = document.getElementById('autosave-status');
+      badge.innerHTML = `<i class="fa-solid fa-check text-emerald-400"></i><span class="text-emerald-400">Tersimpan otomatis</span>`;
+      clearTimeout(badge._timer);
+      badge._timer = setTimeout(() => {
+        badge.innerHTML = `<i class="fa-solid fa-cloud-check text-emerald-500/70"></i><span>Tersimpan otomatis</span>`;
+      }, 1800);
+    }
+
+    function getOrCreateDayEntry(dateKey) {
+      if (!appState.entriesByDate[dateKey]) {
+        appState.entriesByDate[dateKey] = {
+          mood: '',
+          tags: [],
+          text: '',
+          analysis: '',
+          analysisTime: '',
+          updatedAt: ''
+        };
+      }
+      return appState.entriesByDate[dateKey];
+    }
+
+    function cleanupEmptyDayEntry(dateKey) {
+      const entry = appState.entriesByDate[dateKey];
+      if (!entry) return;
+      const isEmpty = !entry.mood && (!entry.tags || entry.tags.length === 0) && !entry.text.trim() && !entry.analysis;
+      if (isEmpty) {
+        delete appState.entriesByDate[dateKey];
+      }
+    }
+
+    /**
+     * Date Navigation Handlers
+     */
+    function navigateDate(deltaDays) {
+      const currentObj = parseLocalDateKey(appState.selectedDateKey);
+      currentObj.setDate(currentObj.getDate() + deltaDays);
+      selectDateKey(getLocalDateKey(currentObj));
+    }
+
+    function handleDatePickerChange(newKey) {
+      if (!newKey) return;
+      selectDateKey(newKey);
+    }
+
+    function jumpToToday() {
+      selectDateKey(getLocalDateKey(new Date()));
+    }
+
+    function selectDateKey(newKey) {
+      appState.selectedDateKey = newKey;
+      const parsed = parseLocalDateKey(newKey);
+      appState.calendarYear = parsed.getFullYear();
+      appState.calendarMonth = parsed.getMonth();
+
+      closeAutoStoryPreview();
+      syncDateNavigatorUI();
+      loadEntryIntoJournalUI(newKey);
+      if (appState.activeTab === 'calendar') {
+        renderCalendarAndInsights();
+      }
+    }
+
+    function syncDateNavigatorUI() {
+      const formatted = formatIndonesianDate(appState.selectedDateKey);
+      document.getElementById('nav-formatted-date').textContent = formatted;
+      document.getElementById('native-date-picker').value = appState.selectedDateKey;
+
+      const todayBadge = document.getElementById('nav-today-badge');
+      if (appState.selectedDateKey === getLocalDateKey(new Date())) {
+        todayBadge.classList.remove('hidden');
+      } else {
+        todayBadge.classList.add('hidden');
+      }
+    }
+
+    /**
+     * Tab Switching & Date Navigator Visibility Control
+     */
+    function switchTab(tabName) {
+      appState.activeTab = tabName;
+      const tabs = ['journal', 'reply', 'calendar', 'explore'];
+      const accentClasses = {
+        journal: 'bg-zinc-800 text-emerald-400 shadow-sm',
+        reply: 'bg-zinc-800 text-cyan-400 shadow-sm',
+        calendar: 'bg-zinc-800 text-amber-400 shadow-sm',
+        explore: 'bg-zinc-800 text-sky-400 shadow-sm'
+      };
+
+      tabs.forEach(t => {
+        const panel = document.getElementById(`tab-panel-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.className = `py-2.5 px-2.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition ${accentClasses[t]}`;
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'py-2.5 px-2.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition text-zinc-400 hover:text-zinc-200';
+        }
+      });
+
+      // Show date navigator on Journal tab, hide automatically on Tanya & Eksplorasi (and other non-date tabs)
+      const dateNavBar = document.getElementById('date-navigator-bar');
+      if (tabName === 'journal') {
+        dateNavBar.classList.remove('hidden');
+      } else {
+        dateNavBar.classList.add('hidden');
+      }
+
+      if (tabName === 'calendar') {
+        renderCalendarAndInsights();
+      } else if (tabName === 'explore') {
+        scrollExploreChatToBottom();
+      }
+    }
+
+    /**
+     * =================================================================
+     * TAB 1: JOURNAL, MOOD, TAGS & AI FEATURES
+     * =================================================================
+     */
+    function loadEntryIntoJournalUI(dateKey) {
+      const entry = appState.entriesByDate[dateKey] || {
+        mood: '',
+        tags: [],
+        text: '',
+        analysis: '',
+        analysisTime: ''
+      };
+
+      renderMoodPills(entry.mood || '');
+      renderTriggerTags(entry.tags || []);
+
+      const textarea = document.getElementById('journal-textarea');
+      textarea.value = entry.text || '';
+      updateJournalCharCount();
+
+      // Render saved ISTP analysis if present
+      const analysisCard = document.getElementById('istp-analysis-card');
+      const analysisContent = document.getElementById('istp-analysis-content');
+      const analysisTime = document.getElementById('istp-analysis-timestamp');
+
+      if (entry.analysis && entry.analysis.trim()) {
+        analysisCard.classList.remove('hidden');
+        analysisTime.textContent = entry.analysisTime ? `Dianalisis pada ${entry.analysisTime}` : 'Tersimpan di log hari ini';
+        analysisContent.innerHTML = renderSafeMarkdown(entry.analysis);
+      } else {
+        analysisCard.classList.add('hidden');
+        analysisContent.innerHTML = '';
+      }
+    }
+
+    function renderMoodPills(activeMoodId) {
+      const container = document.getElementById('mood-pills-container');
+      const labelEl = document.getElementById('selected-mood-label');
+      labelEl.textContent = activeMoodId ? `Aktif: ${activeMoodId}` : 'Belum dipilih';
+      labelEl.className = activeMoodId ? 'text-xs font-mono text-emerald-400' : 'text-xs font-mono text-zinc-500';
+
+      container.innerHTML = MOOD_CONFIG.map(m => {
+        const isSelected = activeMoodId === m.id;
+        const btnClass = isSelected
+          ? `p-2.5 rounded-xl border text-xs font-medium flex flex-col items-center justify-center gap-1.5 transition ${m.activeClass}`
+          : 'p-2.5 rounded-xl border border-zinc-800 bg-zinc-950/80 hover:bg-zinc-800/70 text-zinc-400 hover:text-zinc-200 text-xs font-medium flex flex-col items-center justify-center gap-1.5 transition';
+
+        return `
+          <button type="button" onclick="toggleMoodSelection('${escapeHTML(m.id)}')" class="${btnClass}">
+            <i class="${m.icon} text-sm"></i>
+            <span>${escapeHTML(m.label)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleMoodSelection(moodId) {
+      const entry = getOrCreateDayEntry(appState.selectedDateKey);
+      entry.mood = (entry.mood === moodId) ? '' : moodId;
+      entry.updatedAt = new Date().toISOString();
+
+      cleanupEmptyDayEntry(appState.selectedDateKey);
+      persistEntries();
+      renderMoodPills(entry.mood || '');
+    }
+
+    function renderTriggerTags(selectedTags) {
+      const container = document.getElementById('trigger-tags-container');
+      const selectedSet = new Set(selectedTags || []);
+
+      const defaultHtml = DEFAULT_TRIGGER_TAGS.map(tag => {
+        const isSelected = selectedSet.has(tag);
+        const cls = isSelected
+          ? 'px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-500/15 border border-emerald-500/50 text-emerald-300 flex items-center gap-1.5 transition'
+          : 'px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 transition';
+
+        return `
+          <button type="button" onclick="toggleTriggerTag('${escapeAttr(tag)}')" class="${cls}">
+            ${isSelected ? '<i class="fa-solid fa-check text-[10px]"></i>' : ''}
+            <span>${escapeHTML(tag)}</span>
+          </button>
+        `;
+      }).join('');
+
+      const customHtml = appState.customTags.map(tag => {
+        const isSelected = selectedSet.has(tag);
+        const cls = isSelected
+          ? 'pl-3 pr-1.5 py-1.5 rounded-xl text-xs font-medium bg-cyan-500/15 border border-cyan-500/50 text-cyan-300 flex items-center gap-1.5 transition'
+          : 'pl-3 pr-1.5 py-1.5 rounded-xl text-xs font-medium bg-zinc-950 border border-zinc-800 text-zinc-300 hover:border-zinc-700 flex items-center gap-1.5 transition';
+
+        return `
+          <div class="${cls}">
+            <button type="button" onclick="toggleTriggerTag('${escapeAttr(tag)}')" class="flex items-center gap-1.5">
+              ${isSelected ? '<i class="fa-solid fa-check text-[10px]"></i>' : ''}
+              <span>${escapeHTML(tag)}</span>
+            </button>
+            <button type="button" onclick="removeCustomTag('${escapeAttr(tag)}')" title="Hapus tag custom" class="w-4 h-4 rounded-md hover:bg-rose-500/20 text-zinc-500 hover:text-rose-400 flex items-center justify-center text-[11px] leading-none transition">
+              &times;
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = defaultHtml + customHtml;
+    }
+
+    function toggleTriggerTag(tag) {
+      const entry = getOrCreateDayEntry(appState.selectedDateKey);
+      if (!Array.isArray(entry.tags)) entry.tags = [];
+
+      if (entry.tags.includes(tag)) {
+        entry.tags = entry.tags.filter(t => t !== tag);
+      } else {
+        entry.tags.push(tag);
+      }
+      entry.updatedAt = new Date().toISOString();
+
+      cleanupEmptyDayEntry(appState.selectedDateKey);
+      persistEntries();
+      renderTriggerTags(entry.tags || []);
+    }
+
+    function addCustomTag() {
+      const input = document.getElementById('new-custom-tag-input');
+      const rawVal = input.value.trim();
+      if (!rawVal) return;
+
+      const allLower = [...DEFAULT_TRIGGER_TAGS, ...appState.customTags].map(t => t.toLowerCase());
+      if (!allLower.includes(rawVal.toLowerCase())) {
+        appState.customTags.push(rawVal);
+        persistCustomTags();
+      }
+
+      const entry = getOrCreateDayEntry(appState.selectedDateKey);
+      if (!Array.isArray(entry.tags)) entry.tags = [];
+      if (!entry.tags.includes(rawVal)) {
+        entry.tags.push(rawVal);
+        entry.updatedAt = new Date().toISOString();
+        persistEntries();
+      }
+
+      input.value = '';
+      renderTriggerTags(entry.tags);
+      showToast(`Tag "${rawVal}" ditambahkan.`, 'success');
+    }
+
+    function removeCustomTag(tag) {
+      appState.customTags = appState.customTags.filter(t => t !== tag);
+      persistCustomTags();
+
+      const entry = appState.entriesByDate[appState.selectedDateKey];
+      if (entry && Array.isArray(entry.tags)) {
+        entry.tags = entry.tags.filter(t => t !== tag);
+        cleanupEmptyDayEntry(appState.selectedDateKey);
+        persistEntries();
+        renderTriggerTags(entry.tags);
+      } else {
+        renderTriggerTags([]);
+      }
+      showToast(`Tag custom "${tag}" dihapus.`, 'info');
+    }
+
+    function handleJournalTextInput() {
+      const textarea = document.getElementById('journal-textarea');
+      updateJournalCharCount();
+
+      const entry = getOrCreateDayEntry(appState.selectedDateKey);
+      entry.text = textarea.value;
+      entry.updatedAt = new Date().toISOString();
+
+      cleanupEmptyDayEntry(appState.selectedDateKey);
+      persistEntries();
+    }
+
+    function updateJournalCharCount() {
+      const len = document.getElementById('journal-textarea').value.length;
+      document.getElementById('journal-char-count').textContent = `${len} karakter`;
+    }
+
+    function requestClearDayEntry() {
+      const entry = appState.entriesByDate[appState.selectedDateKey];
+      if (!entry) {
+        showToast('Catatan tanggal ini sudah kosong.', 'info');
+        return;
+      }
+
+      openConfirmDialog(
+        'Reset Catatan Tanggal Ini?',
+        `Seluruh mood, tag, teks jurnal, dan analisis AI pada ${formatIndonesianDate(appState.selectedDateKey)} akan dihapus.`,
+        () => {
+          delete appState.entriesByDate[appState.selectedDateKey];
+          persistEntries();
+          closeAutoStoryPreview();
+          loadEntryIntoJournalUI(appState.selectedDateKey);
+          showToast('Catatan tanggal ini telah dibersihkan.', 'info');
+        }
+      );
+    }
+
+    /**
+     * AI Feature A: Auto-Cerita Diary
+     */
+    async function generateAutoDiaryStory() {
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        showToast('Masukkan Gemini API Key terlebih dahulu.', 'warning');
+        openSettingsModal();
+        return;
+      }
+
+      const rawText = document.getElementById('journal-textarea').value.trim();
+      const entry = appState.entriesByDate[appState.selectedDateKey] || {};
+      const mood = entry.mood || '';
+      const tags = entry.tags || [];
+
+      if (!rawText && !mood && tags.length === 0) {
+        showToast('Tulis poin singkat atau pilih mood/tag dulu sebelum menyusun cerita.', 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('btn-auto-story');
+      setButtonLoading(btn, true, 'Merangkai Cerita...');
+
+      const systemPrompt = `Kamu adalah penulis jurnal pribadi yang natural, tenang, dan membumi. Tugasmu mengubah poin-poin kasar, catatan singkat, mood, dan tag aktivitas pengguna menjadi entri diary sudut pandang orang pertama ("aku") dalam Bahasa Indonesia sepanjang 1–2 paragraf. Gaya bahasa mengalir wajar seperti catatan pribadi dewasa, tidak puitis berlebihan, tidak lebay, dan tetap akurat sesuai fakta yang diberikan pengguna.`;
+
+      const userPrompt = `Tanggal: ${formatIndonesianDate(appState.selectedDateKey)}
+Mood saat ini: ${mood || 'Tidak disebutkan'}
+Aktivitas / Pemicu: ${tags.length > 0 ? tags.join(', ') : 'Tidak disebutkan'}
+Catatan / Poin kasar pengguna:
+"${rawText || '(Pengguna hanya mencatat mood dan tag aktivitas di atas)'}"
+
+Susun menjadi 1–2 paragraf cerita diary yang rapi dan natural.`;
+
+      try {
+        const resultText = await callGeminiSingle({
+          apiKey,
+          systemInstruction: systemPrompt,
+          userPrompt
+        });
+
+        appState.pendingAutoStory = resultText.trim();
+        document.getElementById('auto-story-preview-text').textContent = appState.pendingAutoStory;
+        document.getElementById('auto-story-preview-box').classList.remove('hidden');
+      } catch (err) {
+        showToast(err.message || 'Gagal membuat draf cerita diary.', 'error');
+      } finally {
+        setButtonLoading(btn, false, '<span>✨ Auto-Cerita Diary</span>');
+      }
+    }
+
+    function applyAutoStory(mode) {
+      if (!appState.pendingAutoStory) return;
+      const textarea = document.getElementById('journal-textarea');
+      if (mode === 'replace') {
+        textarea.value = appState.pendingAutoStory;
+      } else if (mode === 'append') {
+        const existing = textarea.value.trim();
+        textarea.value = existing ? `${existing}\n\n${appState.pendingAutoStory}` : appState.pendingAutoStory;
+      }
+      handleJournalTextInput();
+      closeAutoStoryPreview();
+      showToast('Cerita diary diterapkan ke jurnal.', 'success');
+    }
+
+    function closeAutoStoryPreview() {
+      appState.pendingAutoStory = '';
+      document.getElementById('auto-story-preview-box').classList.add('hidden');
+    }
+
+    /**
+     * AI Feature B: Analisis Logis (ISTP)
+     */
+    async function generateIstpLogicalAnalysis() {
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        showToast('Masukkan Gemini API Key terlebih dahulu.', 'warning');
+        openSettingsModal();
+        return;
+      }
+
+      const rawText = document.getElementById('journal-textarea').value.trim();
+      const entry = appState.entriesByDate[appState.selectedDateKey] || {};
+      const mood = entry.mood || '';
+      const tags = entry.tags || [];
+
+      if (!rawText) {
+        showToast('Tulis curhatan atau situasi yang ingin dibedah terlebih dahulu.', 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('btn-istp-analysis');
+      setButtonLoading(btn, true, 'Membedah Masalah...');
+
+      const userPrompt = `Tanggal: ${formatIndonesianDate(appState.selectedDateKey)}
+Mood: ${mood || 'Tidak dipilih'}
+Tag Pemicu: ${tags.length > 0 ? tags.join(', ') : 'Tidak ada'}
+Isi pikiran / situasi pengguna:
+"${rawText}"`;
+
+      try {
+        const analysisText = await callGeminiSingle({
+          apiKey,
+          systemInstruction: ISTP_SYSTEM_PROMPT,
+          userPrompt
+        });
+
+        const dayEntry = getOrCreateDayEntry(appState.selectedDateKey);
+        dayEntry.analysis = analysisText.trim();
+        dayEntry.analysisTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        dayEntry.updatedAt = new Date().toISOString();
+
+        persistEntries();
+        loadEntryIntoJournalUI(appState.selectedDateKey);
+        showToast('Analisis logis selesai & tersimpan.', 'success');
+      } catch (err) {
+        showToast(err.message || 'Gagal memproses analisis AI.', 'error');
+      } finally {
+        setButtonLoading(btn, false, '<span>🧠 Analisis Logis (ISTP)</span>');
+      }
+    }
+
+    function removeSavedAnalysis() {
+      const entry = appState.entriesByDate[appState.selectedDateKey];
+      if (!entry) return;
+      entry.analysis = '';
+      entry.analysisTime = '';
+      cleanupEmptyDayEntry(appState.selectedDateKey);
+      persistEntries();
+      loadEntryIntoJournalUI(appState.selectedDateKey);
+      showToast('Analisis AI dihapus dari log hari ini.', 'info');
+    }
+
+    /**
+     * =================================================================
+     * TAB 2: BALAS CHAT (CHAT REPLY GENERATOR)
+     * =================================================================
+     */
+    function selectReplyTone(tone) {
+      appState.selectedReplyTone = tone;
+      document.querySelectorAll('.reply-tone-card').forEach(card => {
+        if (card.dataset.tone === tone) {
+          card.className = 'reply-tone-card p-3.5 rounded-xl border text-left transition bg-cyan-500/15 border-cyan-500/50 text-cyan-200';
+        } else {
+          card.className = 'reply-tone-card p-3.5 rounded-xl border border-zinc-800 bg-zinc-950/70 hover:bg-zinc-800/70 text-zinc-300 text-left transition';
+        }
+      });
+    }
+
+    function clearSmartReplyInputs() {
+      document.getElementById('incoming-message-input').value = '';
+      document.getElementById('reply-context-input').value = '';
+      document.getElementById('smart-reply-results').classList.add('hidden');
+    }
+
+    async function generateSmartReplies() {
+      const incoming = document.getElementById('incoming-message-input').value.trim();
+      const context = document.getElementById('reply-context-input').value.trim();
+
+      if (!incoming) {
+        showToast('Tempel pesan masuk yang ingin dibalas terlebih dahulu.', 'warning');
+        return;
+      }
+
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        showToast('Masukkan Gemini API Key terlebih dahulu.', 'warning');
+        openSettingsModal();
+        return;
+      }
+
+      const btn = document.getElementById('btn-generate-replies');
+      setButtonLoading(btn, true, 'Menyusun 3 Opsi...');
+
+      const systemPrompt = `Kamu adalah asisten komunikasi Bahasa Indonesia yang cerdas dan natural (tidak kaku seperti terjemahan mesin, tidak berlebihan).
+Tugasmu menghasilkan TEPAT 3 opsi balasan siap kirim yang berbeda sudut pandangnya namun tetap mengikuti tone yang dipilih pengguna.
+Keluarkan respons HANYA dalam format JSON array valid tanpa teks pembuka/penutup lain, dengan struktur:
+[
+  {"angle": "Langsung & Ramah", "reply": "teks balasan 1"},
+  {"angle": "Tenang & Jelas", "reply": "teks balasan 2"},
+  {"angle": "Ringkas & Solutif", "reply": "teks balasan 3"}
+]`;
+
+      const userPrompt = `Pesan masuk:
+"${incoming}"
+
+Konteks singkat dari pengguna: "${context || 'Tidak ada konteks tambahan'}"
+Tone yang diminta: "${appState.selectedReplyTone}"
+
+Berikan 3 opsi balasan JSON.`;
+
+      try {
+        const rawResponse = await callGeminiSingle({
+          apiKey,
+          systemInstruction: systemPrompt,
+          userPrompt,
+          jsonMode: true
+        });
+
+        const parsedOptions = parseSmartReplyOptions(rawResponse);
+        renderSmartReplyCards(parsedOptions);
+      } catch (err) {
+        showToast(err.message || 'Gagal membuat opsi balasan.', 'error');
+      } finally {
+        setButtonLoading(btn, false, '<i class="fa-solid fa-paper-plane"></i><span>Buat 3 Opsi Balasan</span>');
+      }
+    }
+
+    function parseSmartReplyOptions(rawText) {
+      let cleaned = String(rawText).trim();
+      cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+
+      try {
+        const data = JSON.parse(cleaned);
+        if (Array.isArray(data) && data.length > 0) {
+          return data.slice(0, 3).map((item, i) => ({
+            angle: item.angle || item.label || `Variasi ${i + 1}`,
+            reply: item.reply || item.text || String(item)
+          }));
+        }
+      } catch (e) {
+        const lines = cleaned
+          .split(/\n+/)
+          .map(l => l.replace(/^\d+[\.\)]\s*/, '').replace(/^[-*]\s*/, '').trim())
+          .filter(Boolean);
+
+        if (lines.length > 0) {
+          return lines.slice(0, 3).map((line, i) => ({
+            angle: `Alternatif ${i + 1}`,
+            reply: line
+          }));
+        }
+      }
+
+      throw new Error('Respons AI tidak dapat diproses. Silakan coba klik lagi.');
+    }
+
+    function renderSmartReplyCards(options) {
+      const resultsWrapper = document.getElementById('smart-reply-results');
+      const cardsContainer = document.getElementById('smart-reply-cards-container');
+      document.getElementById('smart-reply-active-tone').textContent = `Tone: ${appState.selectedReplyTone}`;
+
+      cardsContainer.innerHTML = options.map((opt, idx) => {
+        const textElId = `smart-reply-text-${idx}`;
+        return `
+          <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 space-y-3 fade-in">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 text-[11px] font-mono">
+                Opsi ${idx + 1} • ${escapeHTML(opt.angle)}
+              </span>
+              <button type="button" onclick="copyTextFromElement('${textElId}', this)" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition">
+                <i class="fa-regular fa-copy"></i>
+                <span>Copy</span>
+              </button>
+            </div>
+            <p id="${textElId}" class="text-sm text-zinc-100 leading-relaxed whitespace-pre-line">${escapeHTML(opt.reply)}</p>
+          </div>
+        `;
+      }).join('');
+
+      resultsWrapper.classList.remove('hidden');
+      resultsWrapper.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    /**
+     * =================================================================
+     * TAB 3: INTERACTIVE MONTHLY CALENDAR & MONTHLY INSIGHTS
+     * =================================================================
+     */
+    function navigateCalendarMonth(deltaMonths) {
+      const d = new Date(appState.calendarYear, appState.calendarMonth + deltaMonths, 1);
+      appState.calendarYear = d.getFullYear();
+      appState.calendarMonth = d.getMonth();
+      document.getElementById('monthly-ai-insight-box').classList.add('hidden');
+      renderCalendarAndInsights();
+    }
+
+    function renderCalendarAndInsights() {
+      const year = appState.calendarYear;
+      const month = appState.calendarMonth; // 0-11
+      const monthLabel = `${INDO_MONTHS[month]} ${year}`;
+
+      document.getElementById('calendar-month-year-title').textContent = monthLabel;
+      document.getElementById('insights-month-subtitle').textContent = `Statistik objektif berdasarkan log bulan ${monthLabel}`;
+
+      const firstWeekday = new Date(year, month, 1).getDay();
+      const totalDaysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayKey = getLocalDateKey(new Date());
+
+      const moodDotMap = {};
+      MOOD_CONFIG.forEach(m => { moodDotMap[m.id] = m.dotClass; });
+
+      const grid = document.getElementById('monthly-calendar-grid');
+      let gridHtml = '';
+
+      for (let i = 0; i < firstWeekday; i++) {
+        gridHtml += `<div class="h-11 rounded-xl"></div>`;
+      }
+
+      for (let day = 1; day <= totalDaysInMonth; day++) {
+        const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const entry = appState.entriesByDate[key];
+        const hasMood = entry && entry.mood;
+        const hasNote = entry && ((entry.text && entry.text.trim()) || (entry.tags && entry.tags.length > 0) || entry.analysis);
+        const isSelected = key === appState.selectedDateKey;
+        const isToday = key === todayKey;
+
+        let cellClass = 'h-11 rounded-xl border text-xs font-mono flex flex-col items-center justify-center relative transition ';
+        if (isSelected) {
+          cellClass += 'bg-emerald-500/20 border-emerald-400 text-emerald-200 font-semibold';
+        } else if (hasMood || hasNote) {
+          cellClass += 'bg-zinc-900 border-zinc-700/80 text-zinc-100 hover:bg-zinc-800';
+        } else {
+          cellClass += 'bg-zinc-950/60 border-zinc-800/70 text-zinc-500 hover:bg-zinc-900 hover:text-zinc-300';
+        }
+
+        if (isToday && !isSelected) {
+          cellClass += ' ring-1 ring-cyan-400/70';
+        }
+
+        let dotHtml = '';
+        if (hasMood) {
+          const dotColor = moodDotMap[entry.mood] || 'bg-zinc-400';
+          dotHtml = `<span class="w-1.5 h-1.5 rounded-full ${dotColor} mt-0.5"></span>`;
+        } else if (hasNote) {
+          dotHtml = `<span class="w-1.5 h-1.5 rounded-full bg-zinc-500 mt-0.5"></span>`;
+        }
+
+        gridHtml += `
+          <button type="button" onclick="handleCalendarDayClick('${key}')" class="${cellClass}">
+            <span>${day}</span>
+            ${dotHtml}
+          </button>
+        `;
+      }
+
+      grid.innerHTML = gridHtml;
+      calculateAndRenderMonthlyInsights(year, month);
+    }
+
+    function handleCalendarDayClick(dateKey) {
+      selectDateKey(dateKey);
+      switchTab('journal');
+    }
+
+    function calculateAndRenderMonthlyInsights(year, month) {
+      const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
+      const monthEntries = Object.entries(appState.entriesByDate)
+        .filter(([key, val]) => key.startsWith(monthPrefix) && val && (val.mood || (val.text && val.text.trim()) || (val.tags && val.tags.length > 0)))
+        .map(([, val]) => val);
+
+      const loggedDaysCount = monthEntries.length;
+      document.getElementById('insights-logged-days').textContent = String(loggedDaysCount);
+
+      const moodCounts = {};
+      MOOD_CONFIG.forEach(m => { moodCounts[m.id] = 0; });
+      let totalMoodEntries = 0;
+
+      const triggerStats = {};
+
+      monthEntries.forEach(entry => {
+        if (entry.mood && Object.prototype.hasOwnProperty.call(moodCounts, entry.mood)) {
+          moodCounts[entry.mood]++;
+          totalMoodEntries++;
+        }
+
+        if (Array.isArray(entry.tags)) {
+          entry.tags.forEach(tag => {
+            if (!triggerStats[tag]) {
+              triggerStats[tag] = { count: 0, moods: {} };
+            }
+            triggerStats[tag].count++;
+            if (entry.mood) {
+              triggerStats[tag].moods[entry.mood] = (triggerStats[tag].moods[entry.mood] || 0) + 1;
+            }
+          });
+        }
+      });
+
+      const moodBarsContainer = document.getElementById('insights-mood-bars');
+      if (totalMoodEntries === 0) {
+        moodBarsContainer.innerHTML = `<p class="text-xs text-zinc-500 italic">Belum ada data mood tercatat pada bulan ini.</p>`;
+      } else {
+        moodBarsContainer.innerHTML = MOOD_CONFIG.map(m => {
+          const count = moodCounts[m.id];
+          const pct = Math.round((count / totalMoodEntries) * 100);
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-zinc-300 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full ${m.dotClass}"></span>
+                  <span>${escapeHTML(m.label)}</span>
+                </span>
+                <span class="font-mono text-[11px] text-zinc-400">${count}x (${pct}%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-zinc-950 overflow-hidden border border-zinc-800/80">
+                <div class="h-full ${m.barClass} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const triggersContainer = document.getElementById('insights-top-triggers');
+      const sortedTriggers = Object.entries(triggerStats).sort((a, b) => b[1].count - a[1].count);
+
+      if (sortedTriggers.length === 0) {
+        triggersContainer.innerHTML = `<p class="text-xs text-zinc-500 italic">Belum ada tag pemicu yang dipilih bulan ini.</p>`;
+      } else {
+        triggersContainer.innerHTML = sortedTriggers.slice(0, 6).map(([tagName, info]) => {
+          let dominantMood = '-';
+          let maxMoodCount = 0;
+          Object.entries(info.moods).forEach(([mId, c]) => {
+            if (c > maxMoodCount) {
+              maxMoodCount = c;
+              dominantMood = mId;
+            }
+          });
+
+          return `
+            <div class="p-2.5 rounded-xl bg-zinc-950 border border-zinc-800/90 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-medium text-zinc-200 truncate">#${escapeHTML(tagName)}</div>
+                <div class="text-[11px] text-zinc-500 truncate">
+                  Mood dominan: <span class="text-zinc-300">${escapeHTML(dominantMood)}</span>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-mono text-emerald-400 shrink-0">
+                ${info.count}x
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    async function analyzeMonthlyPatternWithAI() {
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        showToast('Masukkan Gemini API Key terlebih dahulu.', 'warning');
+        openSettingsModal();
+        return;
+      }
+
+      const year = appState.calendarYear;
+      const month = appState.calendarMonth;
+      const monthLabel = `${INDO_MONTHS[month]} ${year}`;
+      const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
+
+      const monthEntries = Object.entries(appState.entriesByDate)
+        .filter(([key, val]) => key.startsWith(monthPrefix) && val && (val.mood || (val.tags && val.tags.length > 0)))
+        .map(([, val]) => val);
+
+      if (monthEntries.length === 0) {
+        showToast(`Belum ada data mood atau tag pada bulan ${monthLabel} untuk dianalisis.`, 'warning');
+        return;
+      }
+
+      const moodSummary = {};
+      const triggerMoodMap = {};
+      monthEntries.forEach(e => {
+        if (e.mood) moodSummary[e.mood] = (moodSummary[e.mood] || 0) + 1;
+        (e.tags || []).forEach(t => {
+          if (!triggerMoodMap[t]) triggerMoodMap[t] = [];
+          if (e.mood) triggerMoodMap[t].push(e.mood);
+        });
+      });
+
+      const btn = document.getElementById('btn-analyze-monthly-pattern');
+      setButtonLoading(btn, true, 'Menganalisis Pola...');
+
+      const systemPrompt = `Kamu adalah analis perilaku objektif dan ringkas. Berdasarkan data statistik anonim bulanan pengguna, berikan TEPAT 3 poin bullet insight perilaku yang objektif, tajam, dan praktis (tanpa basa-basi pembuka/penutup).`;
+
+      const userPrompt = `Data statistik bulan ${monthLabel}:
+- Total hari tercatat: ${monthEntries.length} hari
+- Frekuensi Mood: ${JSON.stringify(moodSummary)}
+- Korelasi Tag Pemicu dengan Mood: ${JSON.stringify(triggerMoodMap)}
+
+Berikan 3 poin insight pola perilaku dan saran penyesuaian energi yang konkret.`;
+
+      try {
+        const insightText = await callGeminiSingle({
+          apiKey,
+          systemInstruction: systemPrompt,
+          userPrompt
+        });
+
+        const box = document.getElementById('monthly-ai-insight-box');
+        box.innerHTML = renderSafeMarkdown(insightText.trim());
+        box.classList.remove('hidden');
+      } catch (err) {
+        showToast(err.message || 'Gagal menganalisis pola bulanan.', 'error');
+      } finally {
+        setButtonLoading(btn, false, '<span>✨ Analisis Pola AI Bulan Ini</span>');
+      }
+    }
+
+    /**
+     * =================================================================
+     * TAB 4: TANYA & EKSPLORASI (MULTI-TURN KNOWLEDGE & PROCESS CHAT)
+     * =================================================================
+     */
+    function fillExplorePrompt(prefixText) {
+      const input = document.getElementById('explore-chat-input');
+      input.value = prefixText;
+      input.focus();
+      input.setSelectionRange(prefixText.length, prefixText.length);
+    }
+
+    function handleExploreInputKeydown(event) {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        sendExploreMessage();
+      }
+    }
+
+    function renderExploreChatMessages() {
+      const container = document.getElementById('explore-chat-messages');
+
+      if (appState.exploreChat.length === 0 && !appState.isExploreLoading) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-8 px-4 space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center">
+              <i class="fa-solid fa-compass text-lg"></i>
+            </div>
+            <div class="max-w-md space-y-1">
+              <h3 class="text-sm font-semibold text-zinc-200">Ruang Eksplorasi & Tanya Lanjutan</h3>
+              <p class="text-xs text-zinc-400 leading-relaxed">
+                Tanyakan cara kerja sesuatu, alur proses teknis/non-teknis, atau perbandingan konsep. Kamu bisa langsung bertanya lanjutan tanpa perlu mengulang konteks dari awal.
+              </p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      let html = appState.exploreChat.map((msg, idx) => {
+        if (msg.role === 'user') {
+          return `
+            <div class="flex justify-end fade-in">
+              <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-sm bg-sky-500/20 border border-sky-500/40 px-4 py-3 text-xs sm:text-sm text-zinc-100 leading-relaxed whitespace-pre-line">
+                ${escapeHTML(msg.text)}
+              </div>
+            </div>
+          `;
+        } else {
+          const msgDomId = `explore-ai-msg-${idx}`;
+          return `
+            <div class="flex justify-start fade-in">
+              <div class="max-w-[95%] sm:max-w-[88%] rounded-2xl rounded-tl-sm bg-zinc-950 border border-zinc-800 p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2 text-[11px] font-mono text-sky-400">
+                  <span class="flex items-center gap-1.5">
+                    <i class="fa-solid fa-microchip"></i>
+                    <span>Analis Proses & Pengetahuan</span>
+                  </span>
+                  <span class="text-zinc-500">${escapeHTML(msg.timestamp || '')}</span>
+                </div>
+
+                <div id="${msgDomId}" class="md-content text-xs sm:text-sm text-zinc-200 leading-relaxed">
+                  ${renderSafeMarkdown(msg.text)}
+                </div>
+
+                <!-- Action buttons below AI message -->
+                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-zinc-800/80">
+                  <button type="button" onclick="copyRawExploreMessage(${idx}, this)" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-[11px] font-medium flex items-center gap-1.5 transition">
+                    <i class="fa-regular fa-copy"></i>
+                    <span>Copy</span>
+                  </button>
+
+                  <button type="button" onclick="saveExploreMessageToJournal(${idx})" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-[11px] font-medium flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Simpan ke Jurnal</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }).join('');
+
+      if (appState.isExploreLoading) {
+        html += `
+          <div class="flex justify-start fade-in">
+            <div class="rounded-2xl rounded-tl-sm bg-zinc-950 border border-zinc-800 px-4 py-3 text-xs text-sky-400 font-mono flex items-center gap-2.5">
+              <i class="fa-solid fa-circle-notch fa-spin"></i>
+              <span>Membedah pertanyaan & menyusun penjelasan...</span>
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+      scrollExploreChatToBottom();
+    }
+
+    function scrollExploreChatToBottom() {
+      const container = document.getElementById('explore-chat-messages');
+      if (container) {
+        requestAnimationFrame(() => {
+          container.scrollTop = container.scrollHeight;
+        });
+      }
+    }
+
+    async function sendExploreMessage() {
+      if (appState.isExploreLoading) return;
+
+      const input = document.getElementById('explore-chat-input');
+      const questionText = input.value.trim();
+      if (!questionText) return;
+
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        showToast('Masukkan Gemini API Key di Pengaturan terlebih dahulu.', 'warning');
+        openSettingsModal();
+        return;
+      }
+
+      // Append user message to state and persist immediately
+      const timeNow = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      appState.exploreChat.push({
+        role: 'user',
+        text: questionText,
+        timestamp: timeNow
+      });
+      persistExploreChat();
+
+      input.value = '';
+      appState.isExploreLoading = true;
+      const sendBtn = document.getElementById('btn-send-explore');
+      sendBtn.disabled = true;
+      sendBtn.classList.add('opacity-60', 'cursor-not-allowed');
+      renderExploreChatMessages();
+
+      // Build full multi-turn contents payload for Gemini API
+      const contentsPayload = appState.exploreChat.map(turn => ({
+        role: turn.role === 'user' ? 'user' : 'model',
+        parts: [{ text: turn.text }]
+      }));
+
+      try {
+        const replyText = await callGeminiMultiTurn({
+          apiKey,
+          systemInstruction: EXPLORE_SYSTEM_PROMPT,
+          contents: contentsPayload
+        });
+
+        appState.exploreChat.push({
+          role: 'model',
+          text: replyText.trim(),
+          timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+        });
+        persistExploreChat();
+      } catch (err) {
+        showToast(err.message || 'Gagal mendapatkan jawaban AI.', 'error');
+      } finally {
+        appState.isExploreLoading = false;
+        sendBtn.disabled = false;
+        sendBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+        renderExploreChatMessages();
+      }
+    }
+
+    function copyRawExploreMessage(msgIndex, btnEl) {
+      const msg = appState.exploreChat[msgIndex];
+      if (!msg) return;
+      copyPlainTextToClipboard(msg.text, btnEl);
+    }
+
+    function saveExploreMessageToJournal(msgIndex) {
+      const modelMsg = appState.exploreChat[msgIndex];
+      if (!modelMsg || modelMsg.role !== 'model') return;
+
+      // Find preceding user question if available
+      let prevQuestion = '';
+      for (let i = msgIndex - 1; i >= 0; i--) {
+        if (appState.exploreChat[i].role === 'user') {
+          prevQuestion = appState.exploreChat[i].text;
+          break;
+        }
+      }
+
+      const summaryBlock = prevQuestion
+        ? `[Eksplorasi: ${prevQuestion}]\n${modelMsg.text}`
+        : `[Catatan Eksplorasi]\n${modelMsg.text}`;
+
+      const targetDateKey = appState.selectedDateKey;
+      const dayEntry = getOrCreateDayEntry(targetDateKey);
+      const existingText = (dayEntry.text || '').trim();
+      dayEntry.text = existingText ? `${existingText}\n\n---\n${summaryBlock}` : summaryBlock;
+      dayEntry.updatedAt = new Date().toISOString();
+
+      persistEntries();
+      if (appState.selectedDateKey === targetDateKey) {
+        loadEntryIntoJournalUI(targetDateKey);
+      }
+      showToast(`Tersimpan ke jurnal tanggal ${formatIndonesianDate(targetDateKey)}.`, 'success');
+    }
+
+    function requestResetExploreChat() {
+      if (appState.exploreChat.length === 0) {
+        showToast('Riwayat percakapan sudah kosong.', 'info');
+        return;
+      }
+
+      openConfirmDialog(
+        'Reset Topik Percakapan?',
+        'Seluruh riwayat tanya-jawab pada tab Tanya & Eksplorasi akan dihapus untuk memulai topik baru.',
+        () => {
+          appState.exploreChat = [];
+          persistExploreChat();
+          renderExploreChatMessages();
+          showToast('Topik percakapan telah direset.', 'info');
+        }
+      );
+    }
+
+    /**
+     * =================================================================
+     * 3. GEMINI API CLIENT (SINGLE-TURN & MULTI-TURN)
+     * =================================================================
+     */
+    async function callGeminiSingle({ apiKey, systemInstruction, userPrompt, jsonMode = false }) {
+      return callGeminiMultiTurn({
+        apiKey,
+        systemInstruction,
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: userPrompt }]
+          }
+        ],
+        jsonMode
+      });
+    }
+
+    async function callGeminiMultiTurn({ apiKey, systemInstruction, contents, jsonMode = false }) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const body = {
+        contents,
+        systemInstruction: {
+          parts: [{ text: systemInstruction }]
+        }
+      };
+
+      if (jsonMode) {
+        body.generationConfig = {
+          responseMimeType: 'application/json'
+        };
+      }
+
+      let response;
+      try {
+        response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+      } catch (networkErr) {
+        throw new Error('Koneksi jaringan gagal. Periksa koneksi internet Anda.');
+      }
+
+      if (!response.ok) {
+        let detail = `Error HTTP ${response.status}`;
+        try {
+          const errJson = await response.json();
+          if (errJson?.error?.message) detail = errJson.error.message;
+        } catch (_) {}
+
+        if (response.status === 400 || response.status === 403) {
+          throw new Error('API Key tidak valid atau ditolak. Periksa Pengaturan API Key.');
+        }
+        if (response.status === 429) {
+          throw new Error('Batas kuota permintaan Gemini API tercapai (429). Tunggu sebentar lalu coba lagi.');
+        }
+        throw new Error(`Gagal dari server Gemini: ${detail}`);
+      }
+
+      const data = await response.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) {
+        throw new Error('AI tidak mengembalikan teks respons. Silakan coba lagi.');
+      }
+      return text;
+    }
+
+    /**
+     * =================================================================
+     * PENGATURAN MODAL (API KEY & BACKUP / RESTORE JSON)
+     * =================================================================
+     */
+    function getApiKey() {
+      return (localStorage.getItem(KEYS.API_KEY) || '').trim();
+    }
+
+    function updateApiKeyStatusUI() {
+      const hasKey = Boolean(getApiKey());
+      const dot = document.getElementById('api-status-dot');
+      const badge = document.getElementById('modal-api-badge');
+
+      if (hasKey) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        if (badge) {
+          badge.textContent = 'Terpasang';
+          badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        }
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        if (badge) {
+          badge.textContent = 'Belum Terpasang';
+          badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        }
+      }
+    }
+
+    function openSettingsModal() {
+      document.getElementById('api-key-field').value = getApiKey();
+      document.getElementById('api-key-field').type = 'password';
+      document.getElementById('api-key-eye-icon').className = 'fa-regular fa-eye text-xs';
+      updateApiKeyStatusUI();
+      cancelImportPreview();
+      document.getElementById('modal-settings').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      cancelImportPreview();
+      document.getElementById('modal-settings').classList.add('hidden');
+    }
+
+    function toggleApiKeyMask() {
+      const input = document.getElementById('api-key-field');
+      const icon = document.getElementById('api-key-eye-icon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'fa-regular fa-eye-slash text-xs';
+      } else {
+        input.type = 'password';
+        icon.className = 'fa-regular fa-eye text-xs';
+      }
+    }
+
+    function saveApiKey() {
+      const val = document.getElementById('api-key-field').value.trim();
+      if (!val) {
+        showToast('Masukkan API Key terlebih dahulu.', 'warning');
+        return;
+      }
+      localStorage.setItem(KEYS.API_KEY, val);
+      updateApiKeyStatusUI();
+      showToast('Gemini API Key berhasil disimpan.', 'success');
+    }
+
+    async function testGeminiApiKey() {
+      const fieldVal = document.getElementById('api-key-field').value.trim();
+      const keyToTest = fieldVal || getApiKey();
+      if (!keyToTest) {
+        showToast('Masukkan API Key terlebih dahulu untuk diuji.', 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('btn-test-api-key');
+      setButtonLoading(btn, true, 'Menguji...');
+
+      try {
+        await callGeminiSingle({
+          apiKey: keyToTest,
+          systemInstruction: 'Balas hanya dengan kata: OK',
+          userPrompt: 'Tes koneksi'
+        });
+        localStorage.setItem(KEYS.API_KEY, keyToTest);
+        updateApiKeyStatusUI();
+        showToast('Koneksi Gemini API (gemini-2.5-flash) berhasil & key tersimpan!', 'success');
+      } catch (err) {
+        showToast(err.message || 'Gagal terhubung ke Gemini API.', 'error');
+      } finally {
+        setButtonLoading(btn, false, 'Uji Koneksi API');
+      }
+    }
+
+    function deleteApiKey() {
+      localStorage.removeItem(KEYS.API_KEY);
+      localStorage.removeItem(KEYS.LEGACY_API_KEY);
+      document.getElementById('api-key-field').value = '';
+      updateApiKeyStatusUI();
+      showToast('API Key dihapus dari perangkat ini.', 'info');
+    }
+
+    /**
+     * Backup & Restore JSON (Supports entries, customTags, and exploreChat)
+     */
+    function exportBackupJSON() {
+      const payload = {
+        app: 'Mood, Venting & Smart Reply Companion',
+        version: 3,
+        exportedAt: new Date().toISOString(),
+        entriesByDate: appState.entriesByDate,
+        customTags: appState.customTags,
+        exploreChat: appState.exploreChat
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `diary-companion-backup-${getLocalDateKey(new Date())}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('File backup JSON berhasil diunduh.', 'success');
+    }
+
+    function handleImportFileSelect(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== 'object' || !parsed.entriesByDate || typeof parsed.entriesByDate !== 'object' || Array.isArray(parsed.entriesByDate)) {
+            throw new Error('Struktur JSON tidak sesuai format backup.');
+          }
+
+          const validEntries = {};
+          let validCount = 0;
+          Object.entries(parsed.entriesByDate).forEach(([k, v]) => {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(k) && v && typeof v === 'object') {
+              validEntries[k] = {
+                mood: typeof v.mood === 'string' ? v.mood : '',
+                tags: Array.isArray(v.tags) ? v.tags.map(String) : [],
+                text: typeof v.text === 'string' ? v.text : '',
+                analysis: typeof v.analysis === 'string' ? v.analysis : '',
+                analysisTime: typeof v.analysisTime === 'string' ? v.analysisTime : '',
+                updatedAt: typeof v.updatedAt === 'string' ? v.updatedAt : new Date().toISOString()
+              };
+              validCount++;
+            }
+          });
+
+          const validTags = Array.isArray(parsed.customTags) ? parsed.customTags.map(String) : [];
+          const validChat = Array.isArray(parsed.exploreChat)
+            ? parsed.exploreChat
+                .filter(m => m && (m.role === 'user' || m.role === 'model') && typeof m.text === 'string')
+                .map(m => ({
+                  role: m.role,
+                  text: m.text,
+                  timestamp: typeof m.timestamp === 'string' ? m.timestamp : ''
+                }))
+            : [];
+
+          appState.pendingImportPayload = {
+            entriesByDate: validEntries,
+            customTags: validTags,
+            exploreChat: validChat
+          };
+
+          document.getElementById('import-summary-text').textContent =
+            `Ditemukan ${validCount} catatan harian, ${validTags.length} tag custom, dan ${validChat.length} pesan eksplorasi. Pilih metode pemulihan:`;
+          document.getElementById('import-confirm-panel').classList.remove('hidden');
+        } catch (err) {
+          showToast(err.message || 'File JSON tidak valid.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function executeImport(mode) {
+      const payload = appState.pendingImportPayload;
+      if (!payload) return;
+
+      if (mode === 'replace') {
+        appState.entriesByDate = { ...payload.entriesByDate };
+        appState.customTags = [...payload.customTags];
+        appState.exploreChat = [...payload.exploreChat];
+      } else {
+        appState.entriesByDate = {
+          ...appState.entriesByDate,
+          ...payload.entriesByDate
+        };
+        const mergedTagSet = new Set([...appState.customTags, ...payload.customTags]);
+        appState.customTags = Array.from(mergedTagSet);
+        if (payload.exploreChat.length > 0) {
+          appState.exploreChat = [...appState.exploreChat, ...payload.exploreChat];
+        }
+      }
+
+      persistEntries();
+      persistCustomTags();
+      persistExploreChat();
+      loadEntryIntoJournalUI(appState.selectedDateKey);
+      renderCalendarAndInsights();
+      renderExploreChatMessages();
+      closeSettingsModal();
+      showToast(`Data berhasil dipulihkan (${mode === 'replace' ? 'Timpa/Replace' : 'Gabung/Merge'}).`, 'success');
+    }
+
+    function cancelImportPreview() {
+      appState.pendingImportPayload = null;
+      document.getElementById('import-confirm-panel').classList.add('hidden');
+    }
+
+    /**
+     * =================================================================
+     * SAFE MARKDOWN PARSER, CLIPBOARD & UI HELPERS
+     * =================================================================
+     */
+    function renderSafeMarkdown(rawText) {
+      if (!rawText) return '';
+
+      // 1. Extract fenced code blocks first so their internals are protected
+      const codeBlocks = [];
+      let textWithPlaceholders = String(rawText).replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+        const idx = codeBlocks.length;
+        codeBlocks.push(`<pre><code>${escapeHTML(code.trim())}</code></pre>`);
+        return `\n@@CODEBLOCK_${idx}@@\n`;
+      });
+
+      // 2. Escape HTML across remaining text
+      let escaped = escapeHTML(textWithPlaceholders);
+
+      // 3. Inline formatting: inline code, bold, italic
+      escaped = escaped.replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>');
+      escaped = escaped.replace(/\*\*(.+?)\*\*/g, '<strong class="text-zinc-100 font-semibold">$1</strong>');
+      escaped = escaped.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<em class="italic text-zinc-300">$2</em>');
+
+      // 4. Line-by-line block parsing (headings, unordered lists, ordered lists, paragraphs)
+      const lines = escaped.split('\n');
+      const output = [];
+      let inUl = false;
+      let inOl = false;
+
+      const closeLists = () => {
+        if (inUl) { output.push('</ul>'); inUl = false; }
+        if (inOl) { output.push('</ol>'); inOl = false; }
+      };
+
+      for (let line of lines) {
+        const trimmed = line.trim();
+
+        if (!trimmed) {
+          closeLists();
+          continue;
+        }
+
+        // Restore code block placeholder
+        const codeMatch = trimmed.match(/^@@CODEBLOCK_(\d+)@@$/);
+        if (codeMatch) {
+          closeLists();
+          output.push(codeBlocks[Number(codeMatch[1])] || '');
+          continue;
+        }
+
+        // Headings
+        if (trimmed.startsWith('### ')) {
+          closeLists();
+          output.push(`<h3>${trimmed.slice(4)}</h3>`);
+          continue;
+        }
+        if (trimmed.startsWith('## ')) {
+          closeLists();
+          output.push(`<h2>${trimmed.slice(3)}</h2>`);
+          continue;
+        }
+        if (trimmed.startsWith('# ')) {
+          closeLists();
+          output.push(`<h1>${trimmed.slice(2)}</h1>`);
+          continue;
+        }
+
+        // Unordered list (- or *)
+        const ulMatch = trimmed.match(/^[-*]\s+(.+)$/);
+        if (ulMatch) {
+          if (inOl) { output.push('</ol>'); inOl = false; }
+          if (!inUl) { output.push('<ul>'); inUl = true; }
+          output.push(`<li>${ulMatch[1]}</li>`);
+          continue;
+        }
+
+        // Ordered list (1. 2.)
+        const olMatch = trimmed.match(/^\d+[\.\)]\s+(.+)$/);
+        if (olMatch) {
+          if (inUl) { output.push('</ul>'); inUl = false; }
+          if (!inOl) { output.push('<ol>'); inOl = true; }
+          output.push(`<li>${olMatch[1]}</li>`);
+          continue;
+        }
+
+        closeLists();
+        output.push(`<p>${trimmed}</p>`);
+      }
+
+      closeLists();
+      return output.join('');
+    }
+
+    function copyTextFromElement(elementId, btnEl) {
+      const target = document.getElementById(elementId);
+      if (!target) return;
+      copyPlainTextToClipboard(target.textContent, btnEl);
+    }
+
+    function copyPlainTextToClipboard(textToCopy, btnEl) {
+      const tempInput = document.createElement('textarea');
+      tempInput.value = textToCopy;
+      tempInput.setAttribute('readonly', '');
+      tempInput.style.position = 'fixed';
+      tempInput.style.top = '-9999px';
+      tempInput.style.left = '-9999px';
+      document.body.appendChild(tempInput);
+
+      const selection = document.getSelection();
+      const selectedRange = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+
+      tempInput.select();
+      tempInput.setSelectionRange(0, tempInput.value.length);
+
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (err) {
+        copied = false;
+      }
+
+      document.body.removeChild(tempInput);
+      if (selectedRange && selection) {
+        selection.removeAllRanges();
+        selection.addRange(selectedRange);
+      }
+
+      if (copied) {
+        if (btnEl) {
+          const originalHtml = btnEl.innerHTML;
+          const originalClass = btnEl.className;
+          btnEl.className = 'px-2.5 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-medium flex items-center gap-1.5 transition';
+          btnEl.innerHTML = '<i class="fa-solid fa-check"></i><span>Tersalin!</span>';
+          setTimeout(() => {
+            btnEl.className = originalClass;
+            btnEl.innerHTML = originalHtml;
+          }, 1800);
+        }
+        showToast('Teks tersalin ke clipboard.', 'success');
+      } else {
+        showToast('Gagal menyalin otomatis. Tahan teks untuk menyalin manual.', 'warning');
+      }
+    }
+
+    function openConfirmDialog(title, message, onConfirmCallback) {
+      document.getElementById('confirm-dialog-title').textContent = title;
+      document.getElementById('confirm-dialog-message').textContent = message;
+      const yesBtn = document.getElementById('confirm-dialog-yes-btn');
+      yesBtn.onclick = () => {
+        closeConfirmDialog();
+        if (typeof onConfirmCallback === 'function') onConfirmCallback();
+      };
+      document.getElementById('modal-confirm-dialog').classList.remove('hidden');
+    }
+
+    function closeConfirmDialog() {
+      document.getElementById('modal-confirm-dialog').classList.add('hidden');
+    }
+
+    function setButtonLoading(btnEl, isLoading, labelHtml) {
+      if (!btnEl) return;
+      btnEl.disabled = isLoading;
+      if (isLoading) {
+        btnEl.classList.add('opacity-75', 'cursor-not-allowed');
+        btnEl.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i><span>${escapeHTML(labelHtml)}</span>`;
+      } else {
+        btnEl.classList.remove('opacity-75', 'cursor-not-allowed');
+        btnEl.innerHTML = labelHtml;
+      }
+    }
+
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHTML(str).replace(/\\/g, '\\\\');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+
+      const palette = {
+        success: 'bg-zinc-900 border-emerald-500/50 text-emerald-300',
+        error: 'bg-zinc-900 border-rose-500/50 text-rose-300',
+        warning: 'bg-zinc-900 border-amber-500/50 text-amber-300',
+        info: 'bg-zinc-900 border-cyan-500/50 text-cyan-300'
+      };
+
+      const icons = {
+        success: 'fa-solid fa-circle-check text-emerald-400',
+        error: 'fa-solid fa-circle-xmark text-rose-400',
+        warning: 'fa-solid fa-circle-exclamation text-amber-400',
+        info: 'fa-solid fa-circle-info text-cyan-400'
+      };
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl text-xs font-medium flex items-center gap-2.5 fade-in ${palette[type] || palette.info}`;
+      toast.innerHTML = `<i class="${icons[type] || icons.info} shrink-0"></i><span>${escapeHTML(message)}</span>`;
+
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 3400);
+    }
+  </script>
+</body>
+</html>
